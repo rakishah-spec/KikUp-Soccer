@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- KikUp app icon designs. The chosen icon is draw("fieldO"). Open in a browser and run draw("fieldO") in the console to view. -->
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>body{margin:0}canvas{display:block}</style></head><body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),S=1024;
+// ---------- realistic soccer ball (truncated icosahedron mapped onto a sphere) ----------
+const P=(1+Math.sqrt(5))/2,norm=v=>{const l=Math.hypot(...v);return v.map(a=>a/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function perms(base){const out=[];const cyc=[[0,1,2],[1,2,0],[2,0,1]];
+  for(const s0 of[1,-1])for(const s1 of[1,-1])for(const s2 of[1,-1])for(const cy of cyc){const v=[base[0]*s0,base[1]*s1,base[2]*s2];out.push([v[cy[0]],v[cy[1]],v[cy[2]]]);}
+  const u=[];for(const v of out)if(!u.some(w=>w.every((a,i)=>Math.abs(a-v[i])<1e-9)))u.push(v);return u;}
+const V=[...perms([0,1,3*P]),...perms([1,2+P,2*P]),...perms([P,2,P*P*P])].map(norm);
+const ico=perms([0,1,P]).map(norm),dod=[...perms([1,1,1]),...perms([0,P,1/P])].map(norm);
+function face(cn,n){const vs=[...V].sort((a,b)=>dot(b,cn)-dot(a,cn)).slice(0,n);
+  const t1=norm(vs[0].map((a,i)=>a-cn[i]*dot(vs[0],cn))),t2=[cn[1]*t1[2]-cn[2]*t1[1],cn[2]*t1[0]-cn[0]*t1[2],cn[0]*t1[1]-cn[1]*t1[0]];
+  return {c:cn,pent:n===5,v:vs.sort((a,b)=>Math.atan2(dot(a,t2),dot(a,t1))-Math.atan2(dot(b,t2),dot(b,t1)))};}
+const FACES=[...ico.map(v=>face(v,5)),...dod.map(v=>face(v,6))];
+function rot(v,ax,ay,az){let[a,b,cc]=v;let t;
+  t=b*Math.cos(ax)-cc*Math.sin(ax);cc=b*Math.sin(ax)+cc*Math.cos(ax);b=t;
+  t=a*Math.cos(ay)+cc*Math.sin(ay);cc=-a*Math.sin(ay)+cc*Math.cos(ay);a=t;
+  t=a*Math.cos(az)-b*Math.sin(az);b=a*Math.sin(az)+b*Math.cos(az);a=t;return[a,b,cc];}
+function ball(cx,cy,R,ang=[0.5,0.3,0.2],opt={}){
+  const L=norm([-0.5,-0.7,0.9]),N=Math.ceil(2*R),off=document.createElement('canvas');off.width=off.height=N;
+  const o=off.getContext('2d'),img=o.createImageData(N,N),D=img.data;
+  const F=FACES.map(f=>({c:f.c,d:dot(f.v[0],f.c),pent:f.pent}));
+  // inverse rotation: rotate the view ray back into ball space
+  const inv=p=>{let[a,b,cc]=p,t;const[ax,ay,az]=ang;
+    t=a*Math.cos(-az)-b*Math.sin(-az);b=a*Math.sin(-az)+b*Math.cos(-az);a=t;
+    t=a*Math.cos(-ay)+cc*Math.sin(-ay);cc=-a*Math.sin(-ay)+cc*Math.cos(-ay);a=t;
+    t=b*Math.cos(-ax)-cc*Math.sin(-ax);cc=b*Math.sin(-ax)+cc*Math.cos(-ax);b=t;return[a,b,cc];};
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){
+    const X=(px+.5-R)/R,Y=(py+.5-R)/R,r2=X*X+Y*Y;if(r2>1)continue;
+    const Z=Math.sqrt(1-r2),n=[X,Y,Z],q=inv(n);
+    let b1=-1,b2=-1,bf=null;for(const f of F){const s=dot(q,f.c)/f.d;if(s>b1){b2=b1;b1=s;bf=f;}else if(s>b2)b2=s;}
+    const lam=Math.max(0,dot(n,L)),amb=.38+.62*lam;
+    let col=bf.pent?[22,26,30]:[246,246,248];
+    const seam=(b1-b2)/b1;if(seam<0.012){const k=seam/0.012;col=col.map(cv=>cv*(0.35+0.65*k)+60*(1-k)*0.4);}
+    const i=(py*N+px)*4;D[i]=col[0]*amb;D[i+1]=col[1]*amb;D[i+2]=col[2]*amb;
+    const edge=Math.sqrt(r2);D[i+3]=255*Math.min(1,(1-edge)*R*1.2);}
+  o.putImageData(img,0,0);x.drawImage(off,cx-R,cy-R);
+  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+  let g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx-R*.15,cy-R*.15,R*1.1);
+  g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(.8,'rgba(0,20,10,.12)');g.addColorStop(1,'rgba(0,20,10,.45)');
+  x.fillStyle=g;x.fillRect(cx-R,cy-R,2*R,2*R);
+  if(opt.bounce){g=x.createRadialGradient(cx+R*.5,cy+R*.75,R*.1,cx+R*.5,cy+R*.75,R*.9);g.addColorStop(0,opt.bounce);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(cx-R,cy-R,2*R,2*R);}
+  x.restore();
+  g=x.createRadialGradient(cx-R*.42,cy-R*.48,0,cx-R*.42,cy-R*.48,R*.26);g.addColorStop(0,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.beginPath();x.arc(cx-R*.42,cy-R*.48,R*.26,0,7);x.fill();
+}
+function bg(stops,cx=.5,cy=.35,r=.8){const g=x.createRadialGradient(S*cx,S*cy,0,S*cx,S*cy,S*r);stops.forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(0,0,S,S);}
+function stripes(alpha){x.save();x.globalAlpha=alpha;for(let i=0;i<8;i++)if(i%2){x.fillStyle='#fff';x.fillRect(i*128,0,128,S);}x.restore();}
+function shadow(cx,cy,rx,ry,a=.35){const g=x.createRadialGradient(cx,cy,0,cx,cy,rx);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');x.save();x.translate(cx,cy);x.scale(1,ry/rx);x.translate(-cx,-cy);x.fillStyle=g;x.beginPath();x.arc(cx,cy,rx,0,7);x.fill();x.restore();}
+function streak(x1,y1,x2,y2,w,col){const g=x.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,col);x.strokeStyle=g;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();}
+
+const DESIGNS={
+ // 1. STRIKE: stadium-lit pitch, ball rocketing up-right with orange speed streaks
+ strike(){bg([[0,'#3FBF6E'],[.45,'#1E7A41'],[1,'#0A3A1E']],.62,.3,.95);stripes(.05);
+   x.save();x.globalCompositeOperation='screen';const g=x.createRadialGradient(S*.68,S*.05,0,S*.68,S*.05,S*.7);g.addColorStop(0,'rgba(255,255,230,.35)');g.addColorStop(1,'rgba(255,255,230,0)');x.fillStyle=g;x.fillRect(0,0,S,S);x.restore();
+   shadow(330,890,190,34,.4);
+   x.save();x.shadowColor='rgba(255,133,51,.9)';x.shadowBlur=40;
+   streak(120,900,500,540,78,'#FF8533');streak(250,960,590,640,46,'#FFB066');streak(60,760,440,480,34,'rgba(255,255,255,.9)');x.restore();
+   ball(610,420,255,[0.6,0.5,0.15],{bounce:'rgba(255,133,51,.35)'});},
+ // 2. KICK UP: bold orange, white swoosh arrow curling up under the ball
+ kickupGreen(){bg([[0,'#B8F2A6'],[.55,'#6FD67E'],[1,'#2E9E57']],.4,.25,1);
+   x.save();x.globalAlpha=.16;x.fillStyle='#fff';x.beginPath();x.arc(512,560,430,0,7);x.fill();x.restore();
+   x.save();x.shadowColor='rgba(10,60,30,.35)';x.shadowBlur=30;x.shadowOffsetY=10;
+   x.strokeStyle='#fff';x.lineWidth=70;x.lineCap='round';x.beginPath();x.moveTo(190,820);x.quadraticCurveTo(520,900,760,600);x.stroke();
+   x.fillStyle='#fff';x.beginPath();x.moveTo(840,470);x.lineTo(830,690);x.lineTo(650,590);x.closePath();x.fill();x.restore();
+   shadow(470,800,160,28,.3);
+   ball(470,430,250,[0.35,-0.4,0.3],{bounce:'rgba(60,180,90,.35)'});},
+ kickupGreenOrange(){bg([[0,'#B8F2A6'],[.55,'#6FD67E'],[1,'#2E9E57']],.4,.25,1);
+   x.save();x.globalAlpha=.16;x.fillStyle='#fff';x.beginPath();x.arc(512,560,430,0,7);x.fill();x.restore();
+   x.save();x.shadowColor='rgba(10,60,30,.35)';x.shadowBlur=30;x.shadowOffsetY=10;
+   x.strokeStyle='#FF8533';x.lineWidth=70;x.lineCap='round';x.beginPath();x.moveTo(190,820);x.quadraticCurveTo(520,900,760,600);x.stroke();
+   x.fillStyle='#FF8533';x.beginPath();x.moveTo(840,470);x.lineTo(830,690);x.lineTo(650,590);x.closePath();x.fill();x.restore();
+   shadow(470,800,160,28,.3);
+   ball(470,430,250,[0.35,-0.4,0.3],{bounce:'rgba(60,180,90,.35)'});},
+ kickupTone(bgStops,arrow,glow,o={}){if(!o.noBg)bg(bgStops,.4,.25,1);if(o.onlyBg)return;
+   const k=o.scale||1;x.save();x.translate(512,512);x.scale(k,k);x.translate(-512,-512);
+   if(!o.noBg){x.save();x.globalAlpha=.10;x.fillStyle='#fff';x.beginPath();x.arc(512,560,430,0,7);x.fill();x.restore();}
+   x.save();x.shadowColor='rgba(5,40,20,.35)';x.shadowBlur=30;x.shadowOffsetY=10;
+   x.strokeStyle=arrow;x.lineWidth=70;x.lineCap='round';x.beginPath();x.moveTo(190,820);x.quadraticCurveTo(520,900,760,600);x.stroke();
+   x.fillStyle=arrow;x.beginPath();x.moveTo(840,470);x.lineTo(830,690);x.lineTo(650,590);x.closePath();x.fill();x.restore();
+   shadow(470,800,160,28,.3);
+   ball(470,430,250,[0.35,-0.4,0.3],{bounce:glow});x.restore();},
+ sageO(){DESIGNS.kickupTone([[0,'#9CC79A'],[.6,'#6FA673'],[1,'#3F7A4E']],'#FF8533','rgba(40,110,60,.3)');},
+ sageW(){DESIGNS.kickupTone([[0,'#9CC79A'],[.6,'#6FA673'],[1,'#3F7A4E']],'#F4F7F2','rgba(40,110,60,.3)');},
+ fieldO(o){DESIGNS.kickupTone([[0,'#6FB27A'],[.6,'#3F8F55'],[1,'#22663A']],'#FF8533','rgba(30,90,50,.3)',o);},
+ kickup(){bg([[0,'#FFB061'],[.55,'#FF7A1F'],[1,'#C9470A']],.4,.25,1);
+   x.save();x.globalAlpha=.12;x.fillStyle='#fff';x.beginPath();x.arc(512,560,430,0,7);x.fill();x.restore();
+   x.strokeStyle='#fff';x.lineWidth=70;x.lineCap='round';x.beginPath();x.moveTo(190,820);x.quadraticCurveTo(520,900,760,600);x.stroke();
+   x.fillStyle='#fff';x.beginPath();x.moveTo(840,470);x.lineTo(830,690);x.lineTo(650,590);x.closePath();x.fill();
+   shadow(470,800,160,28,.3);
+   ball(470,430,250,[0.35,-0.4,0.3],{bounce:'rgba(255,140,40,.35)'});},
+ // 3. NIGHT GAME: deep green, spotlight, ball with glowing +1 badge (the camera counts)
+ count(){bg([[0,'#1F6B3E'],[.6,'#0D3A22'],[1,'#06200F']],.5,.15,1);
+   x.save();x.globalCompositeOperation='screen';x.fillStyle='rgba(255,255,220,.10)';x.beginPath();x.moveTo(380,0);x.lineTo(644,0);x.lineTo(900,1024);x.lineTo(124,1024);x.closePath();x.fill();x.restore();
+   x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=34;x.lineCap='round';
+   [[170,330,170,170,330,170],[694,170,854,170,854,330],[854,694,854,854,694,854],[330,854,170,854,170,694]].forEach(([a,b,c2,d,e,f])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.lineTo(e,f);x.stroke();});
+   shadow(512,800,170,26,.45);
+   ball(500,520,235,[0.9,0.2,-0.3]);
+   x.save();x.shadowColor='rgba(255,133,51,.8)';x.shadowBlur=60;x.fillStyle='#FF8533';x.beginPath();x.arc(735,300,115,0,7);x.fill();x.restore();
+   x.fillStyle='#10241A';x.font='800 150px "Saira Condensed"';x.textAlign='center';x.textBaseline='middle';x.fillText('+1',735,308);},
+};
+window.draw=(n,o)=>{x.clearRect(0,0,S,S);DESIGNS[n](o||{});};
+</script></body></html>
