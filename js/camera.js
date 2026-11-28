@@ -38,7 +38,7 @@ export function loadModels() {
 const ROUND = ['sports ball', 'orange', 'apple', 'clock', 'donut', 'frisbee'];
 
 // Landmark numbers in the body-tracking model.
-const LM = { nose: 0, ls: 11, rs: 12, lh: 23, rh: 24, lk: 25, rk: 26, la: 27, ra: 28, lf: 31, rf: 32 };
+const LM = { nose: 0, le: 7, re: 8, ls: 11, rs: 12, lh: 23, rh: 24, lk: 25, rk: 26, la: 27, ra: 28, lf: 31, rf: 32 };
 
 export class LiveCounter {
   constructor({ video, canvas, kind, opts = {}, facing = 'user', onCount, onStatus }) {
@@ -99,13 +99,15 @@ export class LiveCounter {
         pose = {}; for (const [k, i] of Object.entries(LM)) pose[k] = P(i);
         pose.feet = Math.min(pose.la.vis, pose.ra.vis) > 0.5;                       // feet in the picture: enough to count
         pose.upper = Math.min(pose.ls.vis, pose.rs.vis, pose.nose.vis) > 0.5;      // head and shoulders too: a few extra checks
+        // head and a shoulder in view from ANY angle (from behind the face is hidden, side-on one shoulder is): enough for shoulder checks
+        pose.head = Math.max(pose.ls.vis, pose.rs.vis) > 0.5 && Math.max(pose.nose.vis, pose.le.vis, pose.re.vis) > 0.3;
       } else pose = null;
       this.lastPose = pose;
     }
 
     const ball = this.needsBall ? this.findBall(v, W, H, pose, t) : null;
 
-    const usable = pose && (this.kind === 'checks' ? pose.upper : pose.feet) ? pose : null;
+    const usable = pose && (this.kind === 'checks' ? pose.head : pose.feet) ? pose : null;
     const obs = { t, pose: usable, ball };
     if (this.kind === 'taps' && ball && !usable) obs.tap = this.motionOnBall(v, H, ball);
     if (this.counting && this.counter) {

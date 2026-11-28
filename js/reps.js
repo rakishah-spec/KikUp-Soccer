@@ -14,6 +14,10 @@
 // All coordinates are divided by the video HEIGHT, so x and y use the same unit
 // (y grows downward). Thresholds are scaled by the player's body size, so it
 // works whether they stand close to the camera or far away.
+//
+// Camera angle: the phone can be in front, to the side, or behind the player. Movement toward or
+// away from the camera barely moves things on screen, but it changes their SIZE, so several counters
+// also use the ball's radius (or the player's body size) as a measure of distance from the camera.
 
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -138,20 +142,37 @@ export class TapCounter extends FootContact {
   }
 }
 
-// SOLE ROLLS and SIDE-TO-SIDE TAPS: the ball goes left and right between the feet.
+// SOLE ROLLS and SIDE-TO-SIDE TAPS: the ball goes back and forth between the feet.
 // Each change of direction (by at least half the ball's width) is one roll or tap.
+// The back-and-forth line is learned from the ball's recent path, so it works whether that's across
+// the picture (camera in front or behind) or more up-and-down on screen (camera to the side).
 export class RollCounter extends Base {
-  constructor() { super(); this.x = null; this.dir = 0; this.ext = null; this.lastRep = -1e9; }
+  constructor() { super(); this.p = null; this.dir = 0; this.ext = null; this.lastRep = -1e9; this.path = []; this.axis = { x: 1, y: 0 }; this.v = 0; this.learned = false; }
   update(o) {
     this.scale(o); const b = o.ball; if (!b) return { count: this.count };
-    this.x = this.x == null ? b.x : 0.5 * this.x + 0.5 * b.x;
-    const k = 0.5 * b.r;
-    if (this.ext == null) { this.ext = this.x; return { count: this.count }; }
-    if (this.dir === 1 && this.x > this.ext) this.ext = this.x;            // furthest point so far this way
-    if (this.dir === -1 && this.x < this.ext) this.ext = this.x;
-    if (this.dir === 0 && Math.abs(this.x - this.ext) > k) { this.dir = this.x > this.ext ? 1 : -1; this.ext = this.x; }
-    else if ((this.dir === 1 && this.ext - this.x > k) || (this.dir === -1 && this.x - this.ext > k)) {
-      this.dir = -this.dir; this.ext = this.x;
+    const prev = this.p;
+    this.p = this.p == null ? { x: b.x, y: b.y } : { x: 0.5 * this.p.x + 0.5 * b.x, y: 0.5 * this.p.y + 0.5 * b.y };
+    this.path.push({ t: o.t, ...this.p }); while (this.path.length > 2 && o.t - this.path[0].t > 1500) this.path.shift();
+    if (this.path.length >= 5) {                         // main direction of travel = principal axis of the recent path
+      const n = this.path.length, mx = this.path.reduce((a, q) => a + q.x, 0) / n, my = this.path.reduce((a, q) => a + q.y, 0) / n;
+      let sxx = 0, syy = 0, sxy = 0; for (const q of this.path) { sxx += (q.x - mx) ** 2; syy += (q.y - my) ** 2; sxy += (q.x - mx) * (q.y - my); }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let ax = { x: Math.cos(th), y: Math.sin(th) };
+      // only trust the direction once the ball is clearly going back and forth, not just jittering
+      const spread = Math.sqrt(Math.max(sxx, syy) / n);
+      if (spread > 0.25 * b.r) {
+        if (ax.x * this.axis.x + ax.y * this.axis.y < 0) ax = { x: -ax.x, y: -ax.y };   // keep it pointing the same way
+        const w = this.learned ? 0.2 : 1, nx = (1 - w) * this.axis.x + w * ax.x, ny = (1 - w) * this.axis.y + w * ax.y, l = Math.hypot(nx, ny) || 1;
+        this.axis = { x: nx / l, y: ny / l }; this.learned = true;
+      }
+    }
+    if (prev) this.v += (this.p.x - prev.x) * this.axis.x + (this.p.y - prev.y) * this.axis.y;   // position along the back-and-forth line
+    const v = this.v, k = 0.5 * b.r;
+    if (this.ext == null) { this.ext = v; return { count: this.count }; }
+    if (this.dir === 1 && v > this.ext) this.ext = v;            // furthest point so far this way
+    if (this.dir === -1 && v < this.ext) this.ext = v;
+    if (this.dir === 0 && Math.abs(v - this.ext) > k) { this.dir = v > this.ext ? 1 : -1; this.ext = v; }
+    else if ((this.dir === 1 && this.ext - v > k) || (this.dir === -1 && v - this.ext > k)) {
+      this.dir = -this.dir; this.ext = v;
       if (o.t - this.lastRep > 120) { this.lastRep = o.t; this.count++; this.events.push({ t: o.t, type: 'rep' }); }
     }
     return { count: this.count };
@@ -198,14 +219,17 @@ export class KickCounter extends Base {
     // median of the last 3 detections: removes single-frame jumps
     this.raw.push(b); if (this.raw.length > 3) this.raw.shift();
     const med = (k) => [...this.raw].map((p) => p[k]).sort((a, c) => a - c)[Math.floor(this.raw.length / 2)];
-    const p = { t: o.t, x: med('x'), y: med('y') }, r = Math.max(med('r'), 0.01);
+    const p = { t: o.t, x: med('x'), y: med('y'), r: Math.max(med('r'), 0.01) }, r = p.r;
     this.hist.push(p); while (this.hist.length > 2 && o.t - this.hist[0].t > 600) this.hist.shift();
     // which foot is closest to the ball right now (for the weak-foot check)
     if (o.pose) { const dl = dist(o.pose.lf, p), dr = dist(o.pose.rf, p); this.near.push({ t: o.t, side: dl < dr ? 'l' : 'r', d: Math.min(dl, dr) }); while (this.near.length > 1 && o.t - this.near[0].t > 500) this.near.shift(); }
     const recent = this.hist.filter((h) => o.t - h.t <= 260);
     let path = 0; for (let k = 1; k < recent.length; k++) path += Math.hypot(recent[k].x - recent[k - 1].x, recent[k].y - recent[k - 1].y);
     const span = recent.length > 1 ? (recent[recent.length - 1].t - recent[0].t) / 1000 : 0, speed = span > 0 ? path / span : 0;
-    const settled = recent.length >= 3 && span >= 0.15 && speed < 1.0 * S;   // a real moment of (near) stillness, not just the first frame
+    // A real moment of (near) stillness, not just the first frame: barely moving across the screen (judged
+    // against the ball's own size, so it works near or far), and not shrinking or growing (heading away/toward the camera).
+    const grow = recent.length > 1 ? Math.abs(Math.log(recent[recent.length - 1].r / recent[0].r)) : 0;
+    const settled = recent.length >= 3 && span >= 0.15 && speed < Math.min(1.0 * S, 8 * r) && grow < 0.15;
     // at the feet: judged on the raw detections, since smoothing can hide the instant the ball bounces off a foot
     const atFeet = o.pose && this.raw.some((q) => Math.min(dist(o.pose.lf, q), dist(o.pose.rf, q)) < 3.5 * r);
     // (1) get ready: the ball is settled, or at the player's feet, or at their usual spot (feet not tracked).
@@ -217,18 +241,22 @@ export class KickCounter extends Base {
     // A ball resting far from a tracked player (by the wall, in the net, in their hands) isn't ready to be passed.
     const nearPlayer = !o.pose || Math.min(dist(o.pose.lf, p), dist(o.pose.rf, p)) < 6 * r;
     if ((settled && nearPlayer) || ((atFeet || atHome) && (coming || !this.armed))) {
-      this.armed = true; this.anchor = { x: p.x, y: p.y };
+      this.armed = true; this.anchor = { x: p.x, y: p.y, r: p.r };
       if (o.pose) this.armSide = dist(o.pose.lf, p) < dist(o.pose.rf, p) ? 'l' : 'r';   // the foot it's at = the foot that passes
       if (settled) this.home = this.home ? { x: .8 * this.home.x + .2 * p.x, y: .8 * this.home.y + .2 * p.y } : { x: p.x, y: p.y };
     }
     // (2) fire: far from where it was settled, and still moving away
     if (this.armed && this.anchor && this.hist.length >= 3 && o.t - this.lastKick > 400) {
-      const d = (h) => Math.hypot(h.x - this.anchor.x, h.y - this.anchor.y), n = this.hist.length;
+      // Distance from where it left: across the screen, plus toward/away from the camera (the ball shrinks
+      // or grows). From behind the player, a pass to the wall mostly just makes the ball smaller.
+      const A = this.anchor, dep = (h) => Math.log(A.r / h.r);                    // > 0: further from the camera
+      const d = (h) => Math.hypot(h.x - A.x, h.y - A.y) + 7 * A.r * Math.abs(dep(h)), n = this.hist.length;
       const away = n >= 3 && d(this.hist[n - 1]) > d(this.hist[n - 2]) && d(this.hist[n - 2]) > d(this.hist[n - 3]);
       // ...and moving away from the player: their feet, or where they usually control the ball (a rebound coming back never counts)
       const ref = o.pose ? (dist(o.pose.lf, p) < dist(o.pose.rf, p) ? o.pose.lf : o.pose.rf) : this.home;
-      const fromPlayer = !ref || (Math.hypot(p.x - ref.x, p.y - ref.y) > Math.hypot(this.hist[n - 2].x - ref.x, this.hist[n - 2].y - ref.y) && Math.hypot(p.x - ref.x, p.y - ref.y) > 3 * r);
-      const forward = !this.sideways || Math.abs(p.x - this.anchor.x) > 3 * r;   // volleys: tossing it straight up isn't the kick
+      const fromPlayer = !ref || (Math.hypot(p.x - ref.x, p.y - ref.y) > Math.hypot(this.hist[n - 2].x - ref.x, this.hist[n - 2].y - ref.y) && Math.hypot(p.x - ref.x, p.y - ref.y) > 3 * r)
+        || (dep(p) > 0.3 && dep(p) > dep(this.hist[n - 2]));                        // camera behind: heading away from it (and the player)
+      const forward = !this.sideways || Math.abs(p.x - this.anchor.x) > 3 * r || Math.abs(dep(p)) > 0.3;   // volleys: tossing it straight up isn't the kick
       if (d(p) > 4.5 * r && away && fromPlayer && forward) {
         this.armed = false; this.lastKick = o.t;
         const side = o.pose ? (this.armSide || null) : null;
@@ -240,19 +268,35 @@ export class KickCounter extends Base {
   }
 }
 
-// CONE DRIBBLE TRIPS: with the camera side-on, the player crosses from one end
-// of the picture to the other and back. One trip = there and back.
+// CONE DRIBBLE TRIPS: one trip = to the far end and back.
+// Camera side-on: the player crosses the picture left to right and back.
+// Camera in front or behind: the player goes away from the camera and back, so they get smaller and
+// bigger instead. Whichever of the two changes most is followed (and then kept, so it can't switch mid-drill).
 export class TripCounter extends Base {
-  constructor(opts = {}) { super(); this.side = null; this.crossings = 0; this.lo = null; this.hi = null; this.followBall = !!opts.followBall; }
+  constructor(opts = {}) { super(); this.side = null; this.crossings = 0; this.followBall = !!opts.followBall; this.axis = null;
+    this.rng = { x: null, z: null }; this.z = null; this.first = null; }
+  track(k, v) { const r = this.rng[k]; if (!r) { this.rng[k] = { lo: v, hi: v }; return; }
+    const drift = k === 'x' ? 0.0004 : 0.002;            // slowly forget the extremes, so the course is re-learned
+    r.lo = Math.min(r.lo + drift, v); r.hi = Math.max(r.hi - drift, v); }
   update(o, width = 1) {
     // Follow the hips (or the ball when no body is found, or always for figure 8s)
-    const at = this.followBall ? (o.ball || (o.pose && mid(o.pose.lh, o.pose.rh))) : (o.pose ? mid(o.pose.lh, o.pose.rh) : o.ball);
+    const useBall = this.followBall ? !!o.ball : !o.pose;
+    const at = useBall ? o.ball : o.pose ? mid(o.pose.lh, o.pose.rh) : null;
     if (at) {
       const x = at.x / width;
-      // Learn how far left and right they actually go, so short courses (two close cones) still count.
-      if (this.lo == null) { this.lo = this.hi = x; } else { this.lo = Math.min(this.lo + 0.0004, x); this.hi = Math.max(this.hi - 0.0004, x); }
-      const span = this.hi - this.lo, wide = span > 0.12;
-      const zone = wide ? (x < this.lo + span * 0.25 ? 'a' : x > this.hi - span * 0.25 ? 'b' : null) : (x < 0.3 ? 'a' : x > 0.7 ? 'b' : null);
+      // distance from the camera: log of how small the player (or ball) looks, smoothed
+      const size = useBall ? at.r : bodySize(o.pose, null);
+      if (size) { const zz = -Math.log(size); this.z = this.z == null ? zz : 0.8 * this.z + 0.2 * zz; this.track('z', this.z); }
+      this.track('x', x);
+      const sx = this.rng.x.hi - this.rng.x.lo, sz = this.rng.z ? this.rng.z.hi - this.rng.z.lo : 0;
+      // Lock onto the direction they actually travel: 12% of the picture across, or a third bigger/smaller.
+      if (!this.first && this.z != null) this.first = { x, z: this.z };
+      if (!this.axis) { if (sz > 0.3 && sz / 0.3 > sx / 0.12) this.axis = 'z'; else if (sx > 0.12) this.axis = 'x';
+        if (this.axis === 'z' && this.first) { const r = this.rng.z; this.side = this.first.z < (r.lo + r.hi) / 2 ? 'a' : 'b'; } }   // the first leg started at that end
+      let zone = null;
+      if (this.axis) { const v = this.axis === 'x' ? x : this.z, r = this.rng[this.axis], span = r.hi - r.lo;
+        zone = v < r.lo + span * 0.25 ? 'a' : v > r.hi - span * 0.25 ? 'b' : null; }
+      else zone = x < 0.3 ? 'a' : x > 0.7 ? 'b' : null;     // not moving enough yet: fixed edges of the picture
       if (zone && this.side && zone !== this.side) { this.crossings++; this.events.push({ t: o.t, type: 'cross' }); if (this.crossings % 2 === 0) this.events.push({ t: o.t, type: 'rep' }); }
       if (zone) this.side = zone;
       this.count = Math.floor(this.crossings / 2);
@@ -264,17 +308,26 @@ export class TripCounter extends Base {
 // FIGURE 8s: the ball goes around the left cone and the right cone. Same idea as a trip, following the ball.
 export class EightCounter extends TripCounter { constructor() { super({ followBall: true }); } }
 
-// SHOULDER CHECKS: facing the camera, turning the head moves the nose toward
-// one shoulder. Each turn out (and back) is one check.
+// SHOULDER CHECKS: turning the head moves the face (nose and ears) sideways relative to the shoulders.
+// Facing the camera that's the nose swinging toward a shoulder; side-on or from behind it's the ears and
+// nose shifting. Instead of a fixed "straight ahead", each check is a quick swing away from the player's
+// own usual head position (learned over the last few seconds) and back.
 export class CheckCounter extends Base {
-  constructor() { super(); this.out = false; }
+  constructor() { super(); this.out = false; this.sig = null; this.hist = []; }
   update(o) {
-    if (o.pose) {
-      const m = mid(o.pose.ls, o.pose.rs), w = Math.abs(o.pose.ls.x - o.pose.rs.x);
-      if (w > 0.02) {
-        const off = Math.abs(o.pose.nose.x - m.x) / w;
-        if (!this.out && off > 0.28) { this.out = true; this.count++; this.events.push({ t: o.t, type: 'rep', dir: o.pose.nose.x < m.x ? 'a' : 'b' }); }
-        else if (this.out && off < 0.12) this.out = false;
+    const P = o.pose;
+    if (P) {
+      const pts = [[P.nose, P.nose.vis ?? 1], [P.le, P.le?.vis ?? 0], [P.re, P.re?.vis ?? 0]].filter(([q, w]) => q && w > 0.2);
+      if (pts.length) {
+        const W = pts.reduce((a, [, w]) => a + w, 0), hx = pts.reduce((a, [q, w]) => a + q.x * w, 0) / W;
+        const unit = 0.25 * bodySize(P, this.S);                                   // about a shoulder-width, from any angle
+        const v = (hx - mid(P.ls, P.rs).x) / unit;
+        this.sig = this.sig == null ? v : 0.5 * this.sig + 0.5 * v;
+        if (!this.out) { this.hist.push({ t: o.t, v: this.sig }); while (this.hist.length > 2 && o.t - this.hist[0].t > 3000) this.hist.shift(); }
+        const h = this.hist.map((e) => e.v).sort((a, b) => a - b), base = h[Math.floor(h.length / 2)];
+        const off = this.sig - base;
+        if (!this.out && this.hist.length >= 5 && Math.abs(off) > 0.2) { this.out = true; this.count++; this.events.push({ t: o.t, type: 'rep', dir: off < 0 ? 'a' : 'b' }); }
+        else if (this.out && Math.abs(off) < 0.08) this.out = false;
       }
     }
     return { count: this.count };
@@ -291,13 +344,16 @@ export class MoveCounter extends Base {
   at(t) { const h = this.hist; let best = h[0]; for (const p of h) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p; return best; }
   update(o) {
     const S = this.scale(o), b = o.ball; if (!b) return { count: this.count };
-    this.hist.push({ t: o.t, x: b.x, y: b.y }); while (this.hist.length > 2 && o.t - this.hist[0].t > 600) this.hist.shift();
+    // toward/away from the camera, from the (smoothed) ball size, in the same units as across the screen
+    this.lr = this.lr == null ? Math.log(b.r) : 0.75 * this.lr + 0.25 * Math.log(b.r);
+    this.hist.push({ t: o.t, x: b.x, y: b.y, lr: this.lr }); while (this.hist.length > 2 && o.t - this.hist[0].t > 600) this.hist.shift();
     if (o.t - this.hist[0].t < 450) return { count: this.count };
-    const a = this.at(o.t - 500), m = this.at(o.t - 250);
-    const v1 = { x: (m.x - a.x) / .25, y: (m.y - a.y) / .25 }, v2 = { x: (b.x - m.x) / .25, y: (b.y - m.y) / .25 };
-    const s1 = Math.hypot(v1.x, v1.y), s2 = Math.hypot(v2.x, v2.y);
+    const a = this.at(o.t - 500), m = this.at(o.t - 250), c = this.hist[this.hist.length - 1];
+    const Z = 1.5 * S;                                   // a big change in ball size ~ a big step toward/away from the camera
+    const v1 = { x: (m.x - a.x) / .25, y: (m.y - a.y) / .25, z: (a.lr - m.lr) * Z / .25 }, v2 = { x: (c.x - m.x) / .25, y: (c.y - m.y) / .25, z: (m.lr - c.lr) * Z / .25 };
+    const s1 = Math.hypot(v1.x, v1.y, v1.z), s2 = Math.hypot(v2.x, v2.y, v2.z);
     if (s1 > 0.15 * S && s2 > 0.8 * S && o.t - this.lastRep > 1200) {      // was moving, now bursting away fast...
-      const turn = Math.acos(Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y) / (s1 * s2)))) * 180 / Math.PI;
+      const turn = Math.acos(Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y + v1.z * v2.z) / (s1 * s2)))) * 180 / Math.PI;
       if (turn > 60) { this.count++; this.lastRep = o.t; this.events.push({ t: o.t, type: 'rep', turn: Math.round(turn) }); }   // ...in a new direction
     }
     return { count: this.count };
@@ -311,11 +367,14 @@ export class StopCounter extends Base {
   stopOk(o, b, S) { return !o.pose || Math.min(dist(o.pose.lf, b), dist(o.pose.rf, b)) < b.r + 0.12 * S; }
   update(o) {
     const S = this.scale(o), b = o.ball; if (!b) return { count: this.count };
-    this.hist.push({ t: o.t, x: b.x, y: b.y }); while (this.hist.length > 2 && o.t - this.hist[0].t > 300) this.hist.shift();
+    this.lr = this.lr == null ? Math.log(b.r) : 0.75 * this.lr + 0.25 * Math.log(b.r);
+    this.hist.push({ t: o.t, x: b.x, y: b.y, lr: this.lr }); while (this.hist.length > 2 && o.t - this.hist[0].t > 300) this.hist.shift();
     // speed from the distance actually travelled, so a bounce off a wall (out and back) never looks "stopped"
     let path = 0; for (let i = 1; i < this.hist.length; i++) path += Math.hypot(this.hist[i].x - this.hist[i - 1].x, this.hist[i].y - this.hist[i - 1].y);
     const dt = (o.t - this.hist[0].t) / 1000, net = dt > 0 ? Math.hypot(b.x - this.hist[0].x, b.y - this.hist[0].y) / dt : 0, speed = dt > 0 ? Math.max(net, path / dt * 0.5) : 0;
-    if (net > 0.5 * S) { this.moving = true; this.stopSince = null; }
+    const dlr = Math.abs(this.hist[this.hist.length - 1].lr - this.hist[0].lr);
+    const netZ = dt > 0 && dlr > 0.15 ? dlr * 1.5 * S / dt : 0;                     // rolling toward/away from the camera (a real size change)
+    if (Math.hypot(net, netZ) > 0.5 * S) { this.moving = true; this.stopSince = null; }
     else if (this.moving && speed < this.stillBelow * S) {
       this.stopSince ??= o.t;
       if (o.t - this.stopSince > 250 && this.stopOk(o, b, S)) { this.count++; this.moving = false; this.events.push({ t: o.t, type: 'rep' }); }

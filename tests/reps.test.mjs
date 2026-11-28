@@ -186,6 +186,61 @@ for (const [label, oneTouch, jitter, withPose] of [['two-touch', false, 0, true]
     for (let i = 0; i < 8; i++) step(1.5, .5); }                              // gone; fetches it
   check('volleys: the toss up doesn\'t count, the volley does', n, 10, 1); }
 
+
+// ---------- CAMERA ANGLES: from behind the player, and from the side ----------
+// A pose seen at a distance: everything shrinks toward the horizon (k = 1 is the normal pose, smaller is further away).
+const far = (k, o = {}) => { const P = pose(), out = {}; const gy = .92 - (1 - k) * .45;
+  for (const [n, q] of Object.entries(P)) out[n] = { x: .5 + (q.x - .5) * k, y: gy - (.92 - q.y) * k }; return { ...out, ...o }; };
+
+// From BEHIND: cone dribble straight away from the camera and back (the player gets smaller, then bigger). 4 trips.
+{ const c = new TripCounter(); let t = 0, n = 0;
+  for (let k = 0; k < 8; k++) for (let i = 0; i < 40; i++, t += dt) { const p = i / 39, s = k % 2 ? .4 + .6 * p : 1 - .6 * p;
+    const P = far(s * (1 + noise(.03))); n = c.update({ t, pose: P }).count; }
+  check('from behind: cone dribble away and back', n, 4); }
+
+// From BEHIND: figure 8s (following the ball), the cones one behind the other. 5 laps.
+{ const c = new EightCounter(); let t = 0, n = 0;
+  for (let i = 0; i < 5 * 45; i++, t += dt) { const a = (i / 45) * 2 * Math.PI, s = .7 + .3 * Math.cos(a);   // near cone, far cone, near...
+    n = c.update({ t, pose: far(s), ball: { x: .5 + .08 * Math.sin(2 * a) * s + noise(.004), y: .92 - (1 - s) * .45, r: .035 * s * (1 + noise(.05)) } }).count; }
+  check('from behind: figure 8s with the cones in a line', n, 5, 1); }
+
+// From BEHIND, facing a wall: each pass goes up the picture and gets much smaller, then comes back bigger.
+// Two-touch: settle, pass, rebound, settle. 15 passes, with jumpy size detection.
+{ const c = new KickCounter(); let t = 0, n = 0; const P = pose();
+  const step = (x, y, r) => { t += dt; n = c.update({ t, pose: P, ball: { x: x + noise(.004), y: y + noise(.004), r: r * (1 + noise(.06)) } }).count; };
+  for (let i = 0; i < 12; i++) step(.53, .9, .035);
+  for (let k = 0; k < 15; k++) {
+    for (let i = 1; i <= 8; i++) { const q = i / 8; step(.53 + .01 * q, .9 - .16 * q, .035 - .019 * q); }    // out to the wall
+    for (let i = 1; i <= 8; i++) { const q = i / 8; step(.54 - .01 * q, .74 + .16 * q, .016 + .019 * q); }   // rebound back
+    for (let i = 0; i < 8; i++) step(.53, .9, .035); }                                                       // control
+  check('from behind: wall passes (ball shrinks going away)', n, 15, 1); }
+
+// From the SIDE: shoulder checks. Shoulders overlap, the face is in profile; looking back toward the camera
+// moves the nose and near ear one way, looking further away moves them the other way. 10 checks.
+{ const c = new CheckCounter(); let t = 0, n = 0;
+  for (let k = 0; k < 10; k++) for (let i = 0; i < 14; i++, t += dt) { const turn = i >= 5 && i <= 8, dir = k % 2 ? 1 : -1, d = turn ? dir * .045 : 0;
+    n = c.update({ t, pose: pose({ ls: { x: .49, y: .3 }, rs: { x: .51, y: .3 }, nose: { x: .56 + d + noise(.003), y: .2, vis: .9 },
+      le: { x: .5 + d * .9 + noise(.003), y: .19, vis: .9 }, re: { x: .5, y: .19, vis: .1 } }) }).count; }
+  check('from the side: shoulder checks', n, 10); }
+
+// From BEHIND: shoulder checks. The face is hidden; turning the head shifts both ears sideways. 10 checks.
+{ const c = new CheckCounter(); let t = 0, n = 0;
+  for (let k = 0; k < 10; k++) for (let i = 0; i < 14; i++, t += dt) { const turn = i >= 5 && i <= 8, dir = k % 2 ? 1 : -1, d = turn ? dir * .04 : 0;
+    n = c.update({ t, pose: pose({ nose: { x: .5, y: .2, vis: .1 }, le: { x: .47 + d + noise(.003), y: .19, vis: .8 }, re: { x: .53 + d + noise(.003), y: .19, vis: .8 } }) }).count; }
+  check('from behind: shoulder checks', n, 10); }
+
+// From the SIDE: sole rolls. Foot to foot is toward/away from the camera, which shows up as the ball
+// moving a little up and down the picture. 30 rolls in 15 seconds.
+{ const c = new RollCounter(); let t = 0, n = 0;
+  for (let i = 0; i < 15 * FPS; i++, t += dt) { const y = .885 + .018 * Math.sin(2 * Math.PI * i / FPS);
+    n = c.update({ t, pose: pose(), ball: { x: .5 + noise(.004), y: y + noise(.003), r: .03 } }).count; }
+  check('from the side: sole rolls (the first second is spent learning which way the ball goes)', n, 30, 3); }
+
+// From BEHIND, standing still with a ball whose detected size keeps jumping: nothing should count.
+{ const cs = [new KickCounter(), new MoveCounter(), new StopCounter(), new RollCounter(), new TripCounter(), new EightCounter()]; let t = 0; const out = cs.map(() => 0);
+  for (let i = 0; i < 300; i++, t += dt) cs.forEach((c, j) => out[j] = c.update({ t, pose: far(.8 * (1 + noise(.03))), ball: { x: .52 + noise(.005), y: .84 + noise(.005), r: .028 * (1 + noise(.08)) } }).count);
+  ['kicks', 'skill moves', 'sole stop', 'rolls', 'trips', 'figure 8s'].forEach((nm, j) => check(`from behind: no false reps while idle (${nm})`, out[j], 0)); }
+
 // Standing still with a noisy ball should count nothing.
 { const cs = [new JuggleCounter(), new TapCounter(), new TouchCounter(), new KickCounter(), new MoveCounter(), new StopCounter(), new FlickCounter()]; let t = 0; const out = cs.map(() => 0);
   for (let i = 0; i < 300; i++, t += dt) cs.forEach((c, j) => out[j] = c.update({ t, pose: pose(), ball: { x: .7 + noise(.006), y: .88 + noise(.006), r: .03 } }).count);

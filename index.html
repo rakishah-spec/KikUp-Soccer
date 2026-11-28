@@ -476,10 +476,10 @@ main .wrap{padding-block:24px 56px;display:grid;gap:28px}
 .test-box input{font:inherit;font-size:20px;width:120px;padding:8px 10px;border-radius:10px;border:2px solid var(--run-line);background:rgba(0,0,0,.25);color:#fff}
 
 /* Live camera counter */
-.cam-tip{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:10px;align-items:center;background:rgba(14,38,24,.88);border:2px solid var(--bib);border-radius:12px;padding:10px 12px;color:#fff;text-align:left}
-.cam-tip svg{width:44px;height:44px;flex:none;color:var(--bib)}
+.cam-tip{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1.5px solid var(--bib);border-radius:12px;padding:8px 12px;color:#fff;text-align:left;margin-top:8px}
+.cam-tip svg{width:34px;height:34px;flex:none;color:var(--bib)}
 .cam-tip div{display:grid;gap:2px;min-width:0}
-.cam-tip strong{font-family:var(--display);font-size:20px;text-transform:uppercase;line-height:1.1}
+.cam-tip strong{font-family:var(--display);font-size:17px;text-transform:uppercase;line-height:1.1}
 .cam-tip span{font-size:13px;line-height:1.35;color:#dfe9e2}
 .cam-tip em{font-style:normal;font-weight:700;font-size:13px}
 .cam-tip em.ok{color:#5BE08F}.cam-tip em.bad{color:#FFC633}
@@ -666,7 +666,7 @@ main .wrap{padding-block:24px 56px;display:grid;gap:28px}
       <div class="faq-group"><h4>Camera counting</h4>
         <details class="faq"><summary>How does the camera count my reps?</summary><p>The camera finds your feet and the ball and counts each rep as you go. It all happens on your phone: video is never recorded, saved or uploaded.</p></details>
         <details class="faq"><summary>How do I start a camera drill?</summary><p>Tap Start drill, set your phone up, then tap Start. You get a countdown to get into position, and the camera starts counting when it ends.</p></details>
-        <details class="faq"><summary>Where should I put my phone?</summary><p>Stand it up straight at about knee height, 3–4 big steps away, so your feet and the ball are in the picture. Your whole body is fine too. Some drills tell you a better spot on the camera screen.</p></details>
+        <details class="faq"><summary>Where should I put my phone?</summary><p>Stand it up straight at about knee height, 3–4 big steps away, so your feet and the ball are in the picture. It can be in front of you, to the side or behind you, and your whole body is fine too. Each drill suggests the best spot on its camera screen.</p></details>
         <details class="faq"><summary>The camera isn't counting right. What can I do?</summary><p>Check the phone is upright and not tilted down, the ball is in the picture the whole time, and there's good light. If it's still off, turn on <strong>Help fix camera counting</strong> in <a href="#settings">Settings → Camera</a>, do the drill, enter your real count and send the test data through the form below.</p></details>
         <details class="faq"><summary>The camera won't turn on.</summary><p>Allow camera access for KikUp in your phone's settings, close any other app using the camera, then tap Try the camera again.</p></details>
         <details class="faq"><summary>Can I get more time before it starts counting?</summary><p>Yes. Pick a countdown from 3 to 20 seconds in <a href="#settings">Settings → Camera</a>. You can also choose the front or back camera there.</p></details>
@@ -912,20 +912,20 @@ const DRILLS=[
  diagram:{wall:true,gates:[[86,44,114,44]],player:[100,96],path:'M100,94 L100,12 L100,94',dur:1.6},
  plan(a,t){const d=T([[2,3,3],[3,4,5],[5,6,7],[6,8,10]],a,t),n=T([[5,8,10],[8,12,15],[12,16,20],[15,20,25]],a,t);
   return {seconds:60,target:n,unit:'passes',summary:`${n} passes through the gate in 60s`,detail:[`Stand ${d} big steps from the gate`,['Make the gate wide','Gate just wider than the ball','Narrow gate, one touch, both feet'][t]]};}},
-{id:'speed-dribble',name:'Speed Dribble',skill:'dribbling',mode:'count',auto:'trips',camHow:'Put the phone off to one side so both cones fit in the picture.',ages:[1,2,3],minutes:2,
+{id:'speed-dribble',name:'Speed Dribble',skill:'dribbling',mode:'count',auto:'trips',camHow:'Put the phone off to one side so both cones fit in the picture, or behind the start cone looking down the line.',ages:[1,2,3],minutes:2,
  setup:['Put two cones about 15 big steps apart.','Dribble as fast as you can to the far cone, turn, and come back.','There and back is one trip.'],
  tips:['When you sprint, push the ball a little further: a touch every 2–3 steps.','Use your laces or the outside of your foot at speed.','Slow down with small touches before you turn.'],
  diagram:{cones:[[30,60],[170,60]],path:'M40,64 L160,64 L160,54 L40,54',dur:2.6},
  plan(a,t){const n=T([null,[2,3,4],[3,4,5],[4,5,6]],a,t);
   return {seconds:60,target:n,unit:'trips',summary:`${n} trips in 60s`,detail:[['Jog with the ball','Run, touching it every 2–3 steps','Full sprint, turn with your sole'][t]]};}},
-{id:'figure-8',name:'Figure 8',skill:'dribbling',mode:'count',auto:'eights',camHow:'Put the phone 3–4 big steps away, facing the cones, so both cones and the ball are in the picture.',ages:[0,1,2,3],minutes:2,
+{id:'figure-8',name:'Figure 8',skill:'dribbling',mode:'count',auto:'eights',camHow:'Put the phone 3–4 big steps away, facing the cones or at one end looking along them, so both cones and the ball are in the picture.',ages:[0,1,2,3],minutes:2,
  setup:['Put two cones about 4 big steps apart.','Dribble around them in a figure 8.','Count each full figure 8.'],
  tips:['Inside of the foot going one way, outside going the other.','Keep the ball close as you go around each cone.','Look up between the cones.'],
  kid:{name:'Figure 8 Dribble',steps:['Put two cones (or shoes) apart.','Dribble around them like the number 8!'],tip:'Small touches around the cones.'},
  diagram:{cones:[[70,60],[130,60]],path:'M100,60 C100,28 40,28 40,60 C40,92 100,92 100,60 C100,28 160,28 160,60 C160,92 100,92 100,60',dur:3.4},
  plan(a,t){const n=T([[2,3,4],[3,5,6],[5,7,8],[6,8,10]],a,t);
   return {seconds:60,target:n,unit:'figure 8s',summary:`${n} figure 8s in 60s`,detail:[a===0?'Go slow and keep the ball close':['Walk it through','Right foot one way, left foot back','Outside of the foot only'][t]]};}},
-{id:'sole-rolls',name:'Sole Rolls',skill:'mastery',mode:'count',auto:'rolls',camHow:'Put the phone 2–3 big steps away, facing you, so your feet and the ball are in the picture.',ages:[0,1,2,3],minutes:1,
+{id:'sole-rolls',name:'Sole Rolls',skill:'mastery',mode:'count',auto:'rolls',camHow:'Put the phone 2–3 big steps away, in front of you or behind you, so your feet and the ball are in the picture.',ages:[0,1,2,3],minutes:1,
  setup:['Stand with the ball under the sole of one foot.','Roll it across to your other foot, then roll it back with that sole.','Keep going side to side. Count every roll.'],
  tips:['Light touches on top of the ball, don\'t stamp on it.','Stay on your toes and keep your knees bent.','Eyes up once you have the rhythm.'],
  kid:{name:'Ball Rolls',steps:['Put your foot on top of the ball.','Roll it to your other foot, then roll it back!'],tip:'Gentle, like you\'re petting a cat.'},
@@ -945,7 +945,7 @@ const DRILLS=[
  diagram:{cones:[[40,60],[100,60],[160,60]],player:[100,50],path:'M100,64 L40,64 L160,64 L100,64',dur:2.4},
  plan(a,t){const r=T([null,[4,5,6],[5,6,8],[6,8,10]],a,t),rest=[30,25,20][t];
   return {rounds:r,work:6,rest,summary:`${r} shuttles · ${rest}s rest`,detail:[t===2?'Dribble a ball through the shuttle':'Touch the line at every turn']};}},
-{id:'cushion-control',name:'Toss & Cushion',skill:'touch',mode:'count',auto:'stop',camHow:'Put the phone off to the side, 3–4 big steps away, so the ball is in the picture as it comes down.',ages:[0,1,2,3],minutes:2,
+{id:'cushion-control',name:'Toss & Cushion',skill:'touch',mode:'count',auto:'stop',camHow:'Put the phone 3–4 big steps away, in front of you or off to the side, so the ball is in the picture as it comes down.',ages:[0,1,2,3],minutes:2,
  setup:['Toss the ball up in front of you.','As it comes down, cushion it with your foot so it stops dead next to you.','Pick it up and go again. Count every ball you stop.'],
  tips:['Meet the ball early and pull your foot back as it lands, like catching an egg.','Relax your foot, don\'t stab at it.','Try different parts: inside, laces, thigh, sole.'],
  kid:{name:'Throw & Trap',steps:['Throw the ball up, not too high.','When it lands, stop it with your foot!'],tip:'Step on it gently.'},
@@ -977,7 +977,7 @@ const DRILLS=[
  diagram:{wall:true,cones:[[60,96],[100,96],[140,96]],player:[60,86],path:'M62,92 L100,12 L102,92 L140,12 L140,92',dur:2.6},
  plan(a,t){const n=T([null,[10,15,20],[15,20,25],[20,25,30]],a,t);
   return {seconds:60,target:n,unit:'passes',summary:`${n} passes in 60s`,detail:[['Two touches, walk between cones','Two touches max, jog between cones','One touch, run between cones'][t]]};}},
-{id:'long-pass',name:'Long Pass',skill:'passing',mode:'count',auto:'kicks',camHow:'Put the phone off to the side near where you kick, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
+{id:'long-pass',name:'Long Pass',skill:'passing',mode:'count',auto:'kicks',camHow:'Put the phone off to the side or behind you, near where you kick, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
  setup:['Mark a target zone (a big square of cones) a long way away, or aim at a wall.','Strike long passes into the zone. Driven passes stay low, lofted passes go up and drop in.','Collect the balls and go again. The camera counts every long pass. Try to land each one in the zone.'],
  tips:['Approach at a slight angle, not straight on.','For a driven pass, strike the middle with your laces and lean over it.','For a lofted pass, lean back a little and hit the bottom half of the ball.'],
  diagram:{box:[76,8,48,26],player:[100,90],path:'M100,88 L100,20',dur:1.6},
@@ -990,7 +990,7 @@ const DRILLS=[
  diagram:{cones:[[92,20],[108,20],[100,30]],player:[100,100],path:'M100,96 L100,32',dur:1.6},
  plan(a,t){const d=T([[2,3,4],[4,5,6],[6,8,10]],a,t),n=T([[4,6,8],[6,8,10],[8,10,12]],a,t);
   return {seconds:90,target:n,unit:'passes',summary:`${n} bowling passes in 90s`,detail:[`Stand ${d} big steps from the pins`,a===0?'Knock as many down as you can!':['Any pins down is a good pass','Knock down at least half every time','Right foot, then left foot'][t]]};}},
-{id:'chip-pass',name:'Chip Pass',skill:'passing',mode:'count',auto:'kicks',camHow:'Put the phone off to the side near where you kick, so you and the ball are in the picture.',ages:[2,3],minutes:3,
+{id:'chip-pass',name:'Chip Pass',skill:'passing',mode:'count',auto:'kicks',camHow:'Put the phone off to the side or behind you, near where you kick, so you and the ball are in the picture.',ages:[2,3],minutes:3,
  setup:['Put a cone or a bag a few steps in front of you. That\'s the defender\'s legs.','Mark a landing zone (4 cones) a little way past it.','Chip the ball over the cone so it drops into the zone. Collect and go again.'],
  tips:['Stab down under the ball with your toes pointing down. Short follow-through.','Lean back a little, plant your foot beside the ball.','You want it to go up and drop, not fly away. Backspin is your friend.'],
  diagram:{cones:[[100,64]],box:[80,10,40,26],player:[100,100],path:'M100,96 Q100,40 100,24',dur:1.6},
@@ -1002,7 +1002,7 @@ const DRILLS=[
  diagram:{wall:true,player:[100,96],path:'M104,92 Q130,50 100,12 Q70,50 96,92',dur:2},
  plan(a,t){const n=T([null,null,[10,14,18],[14,18,24]],a,t);
   return {seconds:60,target:n,unit:'passes',summary:`${n} outside-foot passes in 60s`,detail:[['Strong foot, take your time','Alternate feet','Alternate feet, two touches max'][t],'Only outside-of-the-foot passes count']};}},
-{id:'dribble-shoot',name:'Dribble & Shoot',skill:'shooting',mode:'count',auto:'kicks',camHow:'Put the phone near your shooting spot, off to one side, so you and the ball are in the picture as you shoot.',ages:[0,1,2,3],minutes:3,
+{id:'dribble-shoot',name:'Dribble & Shoot',skill:'shooting',mode:'count',auto:'kicks',camHow:'Put the phone near your shooting spot, off to one side or behind you, so you and the ball are in the picture as you shoot.',ages:[0,1,2,3],minutes:3,
  setup:['Put a start cone far from the goal, and a shooting cone closer to it.','Dribble from the start cone to the shooting cone, then shoot.','Get the ball, go back to the start, and go again.'],
  tips:['Push the ball out in front on your last touch so you can strike it.','Look up at the goal before you shoot, then eyes on the ball.','Shoot in stride: don\'t stop the ball first.'],
  kid:{name:'Dribble and Kick',steps:['Dribble the ball to the cone.','Kick it at the goal!'],tip:'Little touches, then a big kick.'},
@@ -1021,13 +1021,13 @@ const DRILLS=[
  diagram:{wall:true,player:[100,98],path:'M100,94 L100,12 L96,80 L100,12',dur:1.8},
  plan(a,t){const d=T([null,[4,5,6],[6,7,8],[7,8,10]],a,t),n=T([null,[8,12,15],[12,16,20],[16,20,25]],a,t);
   return {seconds:60,target:n,unit:'shots',summary:`${n} shots in 60s`,detail:[`Stand ${d} big steps from the wall`,['Two touches is fine','One-touch when you can','One-touch only, switch feet every shot'][t]]};}},
-{id:'zigzag-cuts',name:'Zig-Zag Cuts',skill:'dribbling',mode:'count',auto:'trips',camHow:'Put the phone off to one side so the whole zig-zag fits in the picture.',ages:[1,2,3],minutes:2,
+{id:'zigzag-cuts',name:'Zig-Zag Cuts',skill:'dribbling',mode:'count',auto:'trips',camHow:'Put the phone off to one side so the whole zig-zag fits in the picture, or behind the start looking down it.',ages:[1,2,3],minutes:2,
  setup:['Put 5 cones in a zig-zag, a few big steps apart.','Dribble to each cone and cut sharply to the next one.','Go to the end and back. That\'s one trip.'],
  tips:['Slow down into the cut, then burst out of it.','Cut with the inside of the foot one way, the outside the other.','Get your body low and over the ball as you change direction.'],
  diagram:{cones:[[30,40],[65,80],[100,40],[135,80],[170,40]],path:'M20,40 L30,44 L65,76 L100,44 L135,76 L170,44 L180,40',dur:3.4},
  plan(a,t){const n=T([null,[2,3,4],[3,4,5],[4,5,6]],a,t);
   return {seconds:60,target:n,unit:'trips',summary:`${n} zig-zag trips in 60s`,detail:[['Inside cuts only','Inside one way, outside the other','Outside of the foot only, full speed'][t]]};}},
-{id:'stop-go',name:'Stop & Go',skill:'dribbling',mode:'count',auto:'stop',camHow:'Put the phone 4–5 big steps away, off to the side, so you and the ball stay in the picture.',ages:[0,1,2,3],minutes:2,
+{id:'stop-go',name:'Stop & Go',skill:'dribbling',mode:'count',auto:'stop',camHow:'Put the phone 4–5 big steps away, in front, to the side or behind you, so you and the ball stay in the picture.',ages:[0,1,2,3],minutes:2,
  setup:['Dribble in a big space, going quite fast.','Stop the ball dead under the sole of your foot.','Then burst away in a new direction. The camera counts every stop.'],
  tips:['Step on the top of the ball, not the side, so it doesn\'t roll away.','Stop it dead: the ball shouldn\'t move at all.','The burst after the stop is what beats defenders.'],
  kid:{name:'Freeze!',steps:['Dribble around.','Step on the ball to FREEZE it, then go again!'],tip:'Put your foot on top of the ball, like stepping on a bug.'},
@@ -1085,21 +1085,21 @@ const DRILLS=[
  plan(a,t){const min=T([null,[6,8,10],[8,10,12],[10,12,15]],a,t);
   return {kind:'timed',random:true,totalSec:min*60,summary:`${min} minutes of random speed changes`,detail:['Jog, stride, sprint and walk, called out at random']};}}
 ,
-{id:'wall-catch',name:'Wall Catches',skill:'goalkeeping',mode:'count',auto:'catch',camHow:'Put the phone off to the side, 3–4 big steps away, so you and the ball are in the picture.',ages:[0,1,2,3],minutes:2,
+{id:'wall-catch',name:'Wall Catches',skill:'goalkeeping',mode:'count',auto:'catch',camHow:'Put the phone 3–4 big steps away, in front, to the side or behind you, so you and the ball are in the picture.',ages:[0,1,2,3],minutes:2,
  setup:['Stand a few big steps from a wall in your ready position.','Throw the ball against the wall and catch the rebound.','Hold it for a second (that\'s a clean catch), then go again.'],
  tips:['High balls: make a W with your thumbs and fingers behind the ball.','Watch the ball all the way into your hands.','Bring the ball into your chest once you have it.'],
  kid:{name:'Catch the Bounce',steps:['Bounce the ball on the ground.','Catch it with both hands!'],tip:'Watch the ball into your hands.'},
  diagram:{wall:true,player:[100,92],path:'M100,90 L100,12 L100,90',dur:1.6},
  plan(a,t){const d=T([[1,2,3],[3,4,5],[4,5,6],[5,6,8]],a,t),n=T([[5,8,10],[10,15,20],[15,20,25],[20,25,30]],a,t);
   return {seconds:60,target:n,unit:'catches',summary:`${n} clean catches in 60s`,detail:[a===0?'Bounce it gently, catch with two hands':`Stand ${d} big steps from the wall`,a===0?'Big hands!':['Throw it at chest height','Mix high and low throws','Throw it hard, catch with a W every time'][t]]};}},
-{id:'high-ball',name:'High Ball Catch',skill:'goalkeeping',mode:'count',auto:'catch',camHow:'Put the phone 4–5 big steps away so the picture shows from your feet to well above your head.',ages:[0,1,2,3],minutes:2,
+{id:'high-ball',name:'High Ball Catch',skill:'goalkeeping',mode:'count',auto:'catch',camHow:'Put the phone 4–5 big steps away, from any side, so the picture shows from your feet to well above your head.',ages:[0,1,2,3],minutes:2,
  setup:['Toss the ball high in the air above you.','Jump off one leg and catch it at the highest point you can reach.','Land, bring it into your chest, and go again.'],
  tips:['Catch it in front of your head, never behind it.','Drive your knee up when you jump: it protects you in a crowd.','Shout "KEEPER!" so everyone knows it\'s yours.'],
  kid:{name:'Toss & Catch',steps:['Toss the ball up, not too high.','Catch it with both hands!'],tip:'Hands up high to catch.'},
  diagram:{player:[100,92],path:'M100,80 L100,22 L100,80',dur:1.8},
  plan(a,t){const n=T([[4,6,8],[6,8,10],[8,10,12],[10,12,15]],a,t);
   return {seconds:90,target:n,unit:'catches',summary:`${n} high catches in 90s`,detail:[a===0?'A small toss, catch with two hands':['Catch standing','Jump and catch','Jump off one leg, knee up, shout KEEPER!'][t]]};}},
-{id:'gk-shuffle',name:'Ready & Shuffle',skill:'goalkeeping',mode:'count',auto:'trips',camHow:'Put the phone in front of you, 4–5 big steps away, so both cones fit in the picture.',ages:[0,1,2,3],minutes:2,
+{id:'gk-shuffle',name:'Ready & Shuffle',skill:'goalkeeping',mode:'count',auto:'trips',camHow:'Put the phone in front of or behind you, 4–5 big steps away, so both cones fit in the picture.',ages:[0,1,2,3],minutes:2,
  setup:['Put two cones about 5 big steps apart, like two goalposts.','Get in your ready position: feet apart, knees bent, hands out.','Shuffle sideways to one cone, touch it, and shuffle back. There and back is one.'],
  tips:['Shuffle, don\'t cross your feet.','Stay low the whole time: don\'t bob up and down.','Hands stay out in front, ready to save.'],
  kid:{name:'Side Steps',steps:['Put two cones (or shoes) apart.','Step sideways to one, then back to the other, like a crab!'],tip:'Don\'t cross your feet.'},
@@ -1127,7 +1127,7 @@ const DRILLS=[
  diagram:{player:[100,80],path:'M86,82 A14,6 0 1 0 114,82 A14,6 0 1 0 86,82',dur:1.2},
  plan(a,t){const n=T([[5,8,10],[10,15,20],[15,20,25],[20,25,30]],a,t);
   return {seconds:30,target:n,unit:'circles',summary:`${n} circles in 30s`,detail:[a===0?'Around your tummy':['Around your waist','Waist, then knees','Waist, knees, head, and figure 8s through your legs'][t]]};}},
-{id:'distribution',name:'Distribution',skill:'goalkeeping',mode:'count',auto:'kicks',camHow:'Put the phone off to the side near you, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
+{id:'distribution',name:'Distribution',skill:'goalkeeping',mode:'count',auto:'kicks',camHow:'Put the phone off to the side or behind you, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
  setup:['Mark a target zone (cones) a good distance away.','Get the ball to the target: roll it, throw it overarm, then kick it from your hands.','Collect the balls and go again. The camera counts every throw and kick.'],
  tips:['Rolling: step toward the target and bowl it along the ground.','Overarm: straight arm over the top, like a windmill.','Kick from your hands: drop it, don\'t throw it up.'],
  diagram:{box:[76,8,48,26],player:[100,90],path:'M100,88 L100,20',dur:1.6},
@@ -1265,10 +1265,10 @@ function movePlan(m){const i=levelIdx(),over=i-m.from;
   return {seconds:60,target:each*2,unit:'reps',summary:`${each} each foot in 60s`,detail:[speed,over>=3?'Add it to a combo with another move you know':'Count both feet']};}
 /* How the camera counts each skill move: direction change (most moves), a stop, touches, or a flick over the head. */
 const MOVE_AUTO={'sole-stop':'stop','side-taps':'rolls','rainbow':'flick'};
-const MOVE_CAM={rolls:'Put the phone 2–3 big steps away, facing you, so your feet and the ball are clearly in the picture.',stop:'Put the phone off to the side, 3–4 big steps away. Roll the ball out, then stop it dead under your foot.',
-  touches:'Put the phone 2–3 big steps away, facing you, so your feet and the ball are in the picture.',
-  flick:'Put the phone 4–5 big steps away, off to the side, so the picture shows from your feet to well above your head.',
-  cut:'Put the phone 4–5 big steps away, off to the side, so you, the ball and your cone all fit. After each move, stop the ball and walk it back.'};
+const MOVE_CAM={rolls:'Put the phone 2–3 big steps away, in front of you or behind you, so your feet and the ball are clearly in the picture.',stop:'Put the phone 3–4 big steps away, from any side. Roll the ball out, then stop it dead under your foot.',
+  touches:'Put the phone 2–3 big steps away, in front of you or behind you, so your feet and the ball are in the picture.',
+  flick:'Put the phone 4–5 big steps away, from any side, so the picture shows from your feet to well above your head.',
+  cut:'Put the phone 4–5 big steps away, to the side or behind you, so you, the ball and your cone all fit. After each move, stop the ball and walk it back.'};
 function moveAsDrill(m){const auto=MOVE_AUTO[m.id]||'cut';return {id:'move-'+m.id,name:m.name,skill:'moves',mode:'count',auto,camHow:MOVE_CAM[auto],ages:[0,1,2,3],setup:m.steps,tips:[m.tip],plan:()=>movePlan(m)};}
 /* Little Kickers get simpler names, steps and a single tip */
 function view(d){const kid=state.age===0&&d.kid;
@@ -1552,12 +1552,12 @@ function watchTilt(){stopTilt();const h=e=>{const m=$('#tiltMsg');if(!m||e.beta=
 function stopTilt(){if(tiltOff){tiltOff();tiltOff=null;}}
 /* ---------- Count mode ---------- */
 const CAM_HOW={
-  trips:'Put the phone off to one side, far enough back that the whole line of cones fits in the picture.',
-  touches:'Put the phone 3–4 big steps away so your feet, the ball and the box are in the picture. Your whole body is fine too.',
-  kicks:'Put the phone off to the side, 3–4 big steps away, so your feet and the ball are in the picture. Your whole body is fine too.',
-  juggle:'Put the phone 3–4 big steps away, facing you, so the ball is in the picture from your feet to as high as it goes.',
-  checks:'Put the phone 3–4 big steps away, facing you, so your head and shoulders are clearly in view.',
-  taps:'Put the phone 2–3 big steps away so your feet and the ball are clearly in the picture.'};
+  trips:'Put the phone off to one side so the whole line of cones fits in the picture, or behind the start looking down the line.',
+  touches:'Put the phone 3–4 big steps away, from any side, so your feet, the ball and the box are in the picture. Your whole body is fine too.',
+  kicks:'Put the phone 3–4 big steps away, to the side or behind you, so your feet and the ball are in the picture. Your whole body is fine too.',
+  juggle:'Put the phone 3–4 big steps away, from any side, so the ball is in the picture from your feet to as high as it goes.',
+  checks:'Put the phone 3–4 big steps away, in front, to the side or behind you, so your head and shoulders are clearly in view.',
+  taps:'Put the phone 2–3 big steps away, from any side, so your feet and the ball are clearly in the picture.'};
 const camHowFor=d=>d.camHow||CAM_HOW[d.auto];
 const camOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!window.claude;
 function runCount(d,p){
@@ -1568,11 +1568,11 @@ function runCount(d,p){
     <div class="run-goal">Goal: <b>${p.target} ${p.unit}</b>${best?` · ${fmt(p.seconds)} to try`:` in ${fmt(p.seconds)}`}</div>
     ${auto?`<div class="cam-box" id="camBox">
       <div class="cam"><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas>
-        <div class="cam-tip" id="camTip"${state.camTip===false?' hidden':''}><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="36" r="2" fill="currentColor"/><path d="M14 52h36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M32 42v10" stroke="currentColor" stroke-width="3"/><circle cx="52" cy="46" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
-          <div><strong>Stand your phone up straight</strong><span>Prop it upright at about knee height, not tilted down or lying flat, so the camera can see your feet and the ball.</span><em id="tiltMsg" hidden></em></div></div>
         <div class="cam-hud"><span class="cam-count" id="camCount">0</span><span class="cam-clock" id="camClock">${fmt(p.seconds)}</span></div>
         <div class="cam-sub" id="camSub" hidden></div></div>
       <div class="cam-status"><span class="dot" id="dotBody">${d.auto==='checks'?'Head':'Feet'}</span>${d.auto!=='trips'&&d.auto!=='checks'?'<span class="dot" id="dotBall">Ball</span>':''}<span id="camMsg">Starting camera…</span></div>
+      <div class="cam-tip" id="camTip"${state.camTip===false?' hidden':''}><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="36" r="2" fill="currentColor"/><path d="M14 52h36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M32 42v10" stroke="currentColor" stroke-width="3"/><circle cx="52" cy="46" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          <div><strong>Stand your phone up straight</strong><span>Prop it upright at about knee height, not tilted down or lying flat. It can be in front of you, to the side or behind you.</span><em id="tiltMsg" hidden></em></div></div>
       <div class="cam-opts">
         <button class="btn-ghost" id="camFlip">Use back camera</button>
         ${d.weak?`<button class="btn-ghost" id="camFoot">Weak foot: ${state.weakFoot==='r'?'Right':'Left'}</button>`:''}
