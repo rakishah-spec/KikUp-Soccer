@@ -383,6 +383,7 @@ main .wrap{padding-block:24px 56px;display:grid;gap:28px}
 .set-time{font:inherit;font-size:16px;font-weight:700;padding:8px 10px;border-radius:10px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);flex:none}
 .set-time:disabled,.switch:disabled{opacity:.45}
 .set-note{margin:4px 0 0;font-size:14px}
+.set-list.off{opacity:.45;pointer-events:none}
 .sup-btn{justify-self:start;text-decoration:none;display:inline-block}
 .faq-group{display:grid;gap:0}
 .faq-group h4{margin:10px 0 4px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -664,6 +665,7 @@ main .wrap{padding-block:24px 56px;display:grid;gap:28px}
         <details class="faq"><summary>Which age groups is it for?</summary><p>Little Kickers (4–8), Juniors (9–12) and Teens (13+), each with Beginner, Developing and Advanced levels. You can change yours any time in <a href="#settings">Settings</a>.</p></details>
       </div>
       <div class="faq-group"><h4>Camera counting</h4>
+        <details class="faq"><summary>How do I turn on camera counting?</summary><p>Camera counting is in beta, so it starts off. Turn it on in <a href="#settings">Settings → Camera → Camera (beta)</a>. When it's off, you count your own reps with the + buttons.</p></details>
         <details class="faq"><summary>How does the camera count my reps?</summary><p>The camera finds your feet and the ball and counts each rep as you go. It all happens on your phone: video is never recorded, saved or uploaded.</p></details>
         <details class="faq"><summary>How do I start a camera drill?</summary><p>Tap Start drill, set your phone up, then tap Start. You get a countdown to get into position, and the camera starts counting when it ends.</p></details>
         <details class="faq"><summary>Where should I put my phone?</summary><p>Stand it up straight at about knee height, 3–4 big steps away, so your feet and the ball are in the picture. It can be in front of you, to the side or behind you, and your whole body is fine too. Each drill suggests the best spot on its camera screen.</p></details>
@@ -715,6 +717,10 @@ main .wrap{padding-block:24px 56px;display:grid;gap:28px}
     <section class="panel" aria-labelledby="setCamH">
       <div class="panel-head"><h3 id="setCamH">Camera</h3></div>
       <div class="set-list">
+        <div class="set-row"><div><strong>Camera (beta)</strong><span class="muted">Let the camera count your reps in camera drills. It's still being improved, so counts can be off. When it's off, you count your own reps with the + buttons.</span></div>
+          <button class="switch" role="switch" id="setCamOn" aria-label="Camera (beta)"></button></div>
+      </div>
+      <div class="set-list" id="camRows">
         <div class="set-row set-col"><div><strong>Countdown before counting</strong><span class="muted">After you tap Start, how long you get to put the phone down and get into position.</span></div>
           <div class="set-opts" id="setCd" role="group" aria-label="Countdown length"></div></div>
         <div class="set-row"><div><strong>Which camera</strong><span class="muted">The camera a drill starts with. You can still switch during a drill.</span></div>
@@ -978,13 +984,13 @@ const DRILLS=[
  plan(a,t){const n=T([null,[10,15,20],[15,20,25],[20,25,30]],a,t);
   return {seconds:60,target:n,unit:'passes',summary:`${n} passes in 60s`,detail:[['Two touches, walk between cones','Two touches max, jog between cones','One touch, run between cones'][t]]};}},
 {id:'long-pass',name:'Long Pass',skill:'passing',mode:'count',auto:'kicks',camHow:'Put the phone off to the side or behind you, near where you kick, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
- setup:['Mark a target zone (a big square of cones) a long way away, or aim at a wall.','Strike long passes into the zone. Driven passes stay low, lofted passes go up and drop in.','Collect the balls and go again. The camera counts every long pass. Try to land each one in the zone.'],
+ setup:['Mark a target zone (a big square of cones) a long way away, or aim at a wall.','Strike long passes into the zone. Driven passes stay low, lofted passes go up and drop in.','Collect the balls and go again. Count every long pass, and try to land each one in the zone.'],
  tips:['Approach at a slight angle, not straight on.','For a driven pass, strike the middle with your laces and lean over it.','For a lofted pass, lean back a little and hit the bottom half of the ball.'],
  diagram:{box:[76,8,48,26],player:[100,90],path:'M100,88 L100,20',dur:1.6},
  plan(a,t){const d=T([null,[10,12,15],[15,18,22],[20,25,30]],a,t),n=T([null,[3,5,6],[4,6,8],[5,7,10]],a,t);
   return {seconds:120,target:n,unit:'long passes',summary:`${n} long passes in 2 min`,detail:[`Aim for a zone ${d} big steps away`,['Any long pass','Driven passes, low the whole way','Alternate driven and lofted, both feet'][t]]};}},
 {id:'bowling-pass',name:'Pass Bowling',skill:'passing',mode:'count',auto:'kicks',ages:[0,1,2],minutes:2,
- setup:['Stand 3–5 plastic bottles or cones in a little group like bowling pins.','Pass the ball at them from your passing spot and try to knock them over.','Fetch the ball, stand the pins back up, and go again. The camera counts every pass.'],
+ setup:['Stand 3–5 plastic bottles or cones in a little group like bowling pins.','Pass the ball at them from your passing spot and try to knock them over.','Fetch the ball, stand the pins back up, and go again. Count every pass.'],
  tips:['Inside of the foot, like a putter in golf.','Point your standing foot at the pins.','Smooth and firm beats a wild blast. Aim, then pass.'],
  kid:{name:'Bowling Kicks',steps:['Stand up some bottles or cones.','Kick the ball and knock them down!'],tip:'Look at the pins, then kick with the inside of your foot.'},
  diagram:{cones:[[92,20],[108,20],[100,30]],player:[100,100],path:'M100,96 L100,32',dur:1.6},
@@ -1028,7 +1034,7 @@ const DRILLS=[
  plan(a,t){const n=T([null,[2,3,4],[3,4,5],[4,5,6]],a,t);
   return {seconds:60,target:n,unit:'trips',summary:`${n} zig-zag trips in 60s`,detail:[['Inside cuts only','Inside one way, outside the other','Outside of the foot only, full speed'][t]]};}},
 {id:'stop-go',name:'Stop & Go',skill:'dribbling',mode:'count',auto:'stop',camHow:'Put the phone 4–5 big steps away, in front, to the side or behind you, so you and the ball stay in the picture.',ages:[0,1,2,3],minutes:2,
- setup:['Dribble in a big space, going quite fast.','Stop the ball dead under the sole of your foot.','Then burst away in a new direction. The camera counts every stop.'],
+ setup:['Dribble in a big space, going quite fast.','Stop the ball dead under the sole of your foot.','Then burst away in a new direction. Count every stop.'],
  tips:['Step on the top of the ball, not the side, so it doesn\'t roll away.','Stop it dead: the ball shouldn\'t move at all.','The burst after the stop is what beats defenders.'],
  kid:{name:'Freeze!',steps:['Dribble around.','Step on the ball to FREEZE it, then go again!'],tip:'Put your foot on top of the ball, like stepping on a bug.'},
  diagram:{path:'M30,80 Q70,40 100,60 L104,60 Q140,90 170,40',dur:2.6},
@@ -1128,7 +1134,7 @@ const DRILLS=[
  plan(a,t){const n=T([[5,8,10],[10,15,20],[15,20,25],[20,25,30]],a,t);
   return {seconds:30,target:n,unit:'circles',summary:`${n} circles in 30s`,detail:[a===0?'Around your tummy':['Around your waist','Waist, then knees','Waist, knees, head, and figure 8s through your legs'][t]]};}},
 {id:'distribution',name:'Distribution',skill:'goalkeeping',mode:'count',auto:'kicks',camHow:'Put the phone off to the side or behind you, so you and the ball are in the picture.',ages:[1,2,3],minutes:3,
- setup:['Mark a target zone (cones) a good distance away.','Get the ball to the target: roll it, throw it overarm, then kick it from your hands.','Collect the balls and go again. The camera counts every throw and kick.'],
+ setup:['Mark a target zone (cones) a good distance away.','Get the ball to the target: roll it, throw it overarm, then kick it from your hands.','Collect the balls and go again. Count every throw and kick.'],
  tips:['Rolling: step toward the target and bowl it along the ground.','Overarm: straight arm over the top, like a windmill.','Kick from your hands: drop it, don\'t throw it up.'],
  diagram:{box:[76,8,48,26],player:[100,90],path:'M100,88 L100,20',dur:1.6},
  plan(a,t){const n=T([null,[6,8,10],[8,10,12],[10,12,15]],a,t),d=T([null,[8,10,12],[12,15,18],[15,20,25]],a,t);
@@ -1350,7 +1356,7 @@ function renderHome(){
 }
 const planMinutes=(d,p)=>p.totalSec?Math.round(p.totalSec/60):p.phases?Math.round(p.phases.reduce((a,x)=>a+x.sec,0)/60):d.minutes;
 function drillCard(d){const p=d.plan(...oldAT()),v=view(d);
-  return `<button class="card" data-id="${d.id}">${diagram(d.diagram)}<div class="card-body"><span class="tag">${SKILLS[v.skill]}${d.interactive?'<span class="badge">On screen</span>':''}${d.auto&&camOK()?'<span class="badge cam-b">Camera counts</span>':''}</span><h3>${v.name}</h3><span class="goal">${p.summary}</span><div class="card-foot"><span>${planMinutes(d,p)} min</span>${starsHtml(state.stars[k(d)]||0)}</div></div></button>`;}
+  return `<button class="card" data-id="${d.id}">${diagram(d.diagram)}<div class="card-body"><span class="tag">${SKILLS[v.skill]}${d.interactive?'<span class="badge">On screen</span>':''}${useCam(d)?'<span class="badge cam-b">Camera counts</span>':''}</span><h3>${v.name}</h3><span class="goal">${p.summary}</span><div class="card-foot"><span>${planMinutes(d,p)} min</span>${starsHtml(state.stars[k(d)]||0)}</div></div></button>`;}
 function renderMoves(){
   const i=levelIdx();
   $('#chips').innerHTML='';
@@ -1559,11 +1565,14 @@ const CAM_HOW={
   checks:'Put the phone 3–4 big steps away, in front, to the side or behind you, so your head and shoulders are clearly in view.',
   taps:'Put the phone 2–3 big steps away, from any side, so your feet and the ball are clearly in the picture.'};
 const camHowFor=d=>d.camHow||CAM_HOW[d.auto];
+// Camera counting is a beta feature, off unless turned on in Settings → Camera.
+function camOn(){return state.camOn===true;}
+const useCam=d=>!!d.auto&&camOn()&&camOK();
 const camOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!window.claude;
 function runCount(d,p){
   let count=0,phase='ready',endAt=0,lastAuto=0,cam=null,camMod=null,camReady=false;
   const kidCatch=d.id==='juggle'&&state.age===0,best=d.best&&!kidCatch;   // Little Kickers count catches, not streaks
-  const label=kidCatch?'Catches':best?'Best streak':'Count',auto=!!d.auto;
+  const label=kidCatch?'Catches':best?'Best streak':'Count',auto=useCam(d);
   body.innerHTML=`<div class="run-center">
     <div class="run-goal">Goal: <b>${p.target} ${p.unit}</b>${best?` · ${fmt(p.seconds)} to try`:` in ${fmt(p.seconds)}`}</div>
     ${auto?`<div class="cam-box" id="camBox">
@@ -1884,7 +1893,7 @@ function renderOnb(){
     <p class="lead">Train like a pro, on your own. Grab a ball and a phone and you're ready.</p>
     <ul class="onb-list">
       <li>${ONB_ICON.drills}<div><b>Drills for your level</b><span>Matched to your age and how long you've played</span></div></li>
-      <li>${ONB_ICON.camera}<div><b>Your camera counts your reps</b><span>No tapping. Just play.</span></div></li>
+      <li>${ONB_ICON.camera}<div><b>Count your reps</b><span>Tap + as you go, or turn on Camera (beta) in Settings to let your phone count for you.</span></div></li>
       <li>${ONB_ICON.coach}<div><b>Coach tips after every drill</b><span>What went well and what to fix next</span></div></li>
       <li>${ONB_ICON.star}<div><b>Earn stars and level up</b><span>New skill moves unlock as you go</span></div></li>
     </ul>
@@ -1947,6 +1956,8 @@ function renderSettings(){
   chips($('#setFacing'),[['user','Front'],['environment','Back']],state.camFacing||'user',v=>{state.camFacing=v;});
   chips($('#setWeak'),[['l','Left'],['r','Right']],state.weakFoot||'l',v=>{state.weakFoot=v;});
   const sw=(id,on,fn)=>{const b=$(id);b.setAttribute('aria-checked',String(!!on));b.onclick=()=>{fn(!on);save();renderSettings();};};
+  sw('#setCamOn',camOn(),v=>{state.camOn=v;toast(v?'Camera counting is on. Camera drills will count your reps for you.':'Camera is off. You count your own reps in every drill.');});
+  $('#camRows').classList.toggle('off',!camOn());
   sw('#setBeep',state.countBeep!==false,v=>state.countBeep=v);
   sw('#setTip',state.camTip!==false,v=>state.camTip=v);
   sw('#setSound',sound,v=>{setSound(v);state.sound=v;});
